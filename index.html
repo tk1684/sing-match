@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090812">
+<title>Sing Match | あなたの声に合う曲を</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#090812;--panel:#151326;--panel2:#1d1933;--line:#393052;--purple:#9b75ff;--pink:#e18bff;--text:#f7f3ff;--muted:#aaa2bd;--good:#83e3bd}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#34205d 0,transparent 48%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif;line-height:1.55}
+main{width:min(760px,100%);margin:auto;padding:24px 18px 56px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}.brand{font-weight:850;letter-spacing:.12em;font-size:18px}.brand span{color:var(--pink)}.tag{font-size:11px;color:#d7caff;border:1px solid #59477e;border-radius:30px;padding:5px 10px}
+h1{font-size:clamp(30px,8vw,46px);line-height:1.2;margin:0 0 12px;letter-spacing:-.04em}.lead{color:var(--muted);margin:0 0 24px}.hero{padding:26px 22px;border:1px solid var(--line);border-radius:26px;background:linear-gradient(145deg,#21183a,#131121 72%);box-shadow:0 18px 60px #0005}
+.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--pink);font-weight:800}.recordrow{display:flex;gap:12px;align-items:center;margin-top:22px;flex-wrap:wrap}
+button{border:0;border-radius:15px;padding:15px 20px;font-size:15px;font-weight:750;cursor:pointer;color:white;background:linear-gradient(110deg,#8056e8,#b16de9);box-shadow:0 8px 24px #8056e844}
+button.secondary{background:#2b2540;border:1px solid #51466b;box-shadow:none}button:disabled{opacity:.45;cursor:not-allowed}
+.status{color:var(--muted);font-size:13px;margin-top:14px;min-height:22px}.progress{height:6px;background:#302942;border-radius:10px;overflow:hidden;margin-top:10px}.progress>div{height:100%;width:0;background:linear-gradient(90deg,#8b65ff,#e18bff);transition:width .2s}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:21px;margin-top:18px}.card h2{font-size:17px;margin:0 0 15px}.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{padding:15px;border-radius:16px;background:#201b31}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{font-size:25px;display:block;margin-top:4px}.metric em{font-size:12px;color:#c9b6ff;font-style:normal}
+.rangebar{height:12px;border-radius:20px;background:#332b46;position:relative;margin:20px 4px 8px}.rangefill{height:100%;border-radius:20px;background:linear-gradient(90deg,#6d5bff,#e18bff);position:absolute}
+.rangeends{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.song{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 0;border-top:1px solid #302940}.song:first-of-type{border-top:0}.song b{display:block;font-size:14px}.song small{color:var(--muted)}.score{white-space:nowrap;color:var(--good);font-weight:800;font-size:13px}
+.note{font-size:12px;color:var(--muted);line-height:1.7}.pill{display:inline-block;border-radius:30px;background:#302447;color:#d9caff;padding:4px 9px;font-size:11px;margin:3px 3px 0 0}
+footer{text-align:center;color:#746d84;font-size:11px;margin-top:28px}
+@media(min-width:600px){main{padding-top:38px}.hero{padding:34px}.card{padding:25px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="brand">SING <span>MATCH</span></div><div class="tag">VOICE × SONG</div></header>
+<section class="hero">
+<div class="eyebrow">FIND YOUR BEST SONG</div>
+<h1>あなたの声に、<br>ぴったりの一曲を。</h1>
+<p class="lead">10秒歌うだけ。声の音域を測定して、歌いやすい曲を見つけます。</p>
+<div class="recordrow">
+<button id="start">●　測定をスタート</button>
+<button id="stop" class="secondary" disabled>停止</button>
+</div>
+<div class="status" id="status" aria-live="polite">静かな場所で、普段の声量で歌ってください。</div>
+<div class="progress"><div id="progress"></div></div>
+</section>
+
+<section id="results" class="hidden">
+<div class="card">
+<h2>あなたの声の分析結果</h2>
+<div class="grid">
+<div class="metric"><small>最低音（推定）</small><strong id="low">—</strong><em id="lowHz"> </em></div>
+<div class="metric"><small>最高音（推定）</small><strong id="high">—</strong><em id="highHz"> </em></div>
+<div class="metric"><small>検出音域</small><strong id="range">—</strong><em>半音幅</em></div>
+<div class="metric"><small>音程の安定度</small><strong id="stable">—</strong><em id="stableText">目安</em></div>
+</div>
+<div class="rangebar"><div id="rangefill" class="rangefill"></div></div>
+<div class="rangeends"><span id="rangeLow">低音</span><span id="rangeHigh">高音</span></div>
+<p class="note" id="voiceType"></p>
+</div>
+<div class="card">
+<h2>あなたに合いそうな曲</h2>
+<p class="note">検出した音域との重なりをもとにした候補です。曲の音域データはデモ用の概算値です。</p>
+<div id="songs"></div>
+</div>
+<div class="card">
+<h2>測定について</h2>
+<p class="note">この結果はマイク音声から基本周波数を簡易推定した参考値です。伴奏・雑音・裏声・声量によって誤差が出ます。安定度は検出された音程のばらつきから算出した簡易指標で、歌唱力の評価ではありません。</p>
+<button id="again" class="secondary">もう一度測定する</button>
+</div>
+</section>
+<footer>Sing Match Prototype · 録音音声はこのページ内で解析し、サーバーへ送信しません。</footer>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const duration=10;
+let stream=null,ctx=null,analyser=null,timer=null,started=0,notes=[],active=false;
+const songs=[
+{name:"世界に一つだけの花",artist:"SMAP",lo:49,hi:74},
+{name:"チェリー",artist:"スピッツ",lo:52,hi:76},
+{name:"マリーゴールド",artist:"あいみょん",lo:48,hi:77},
+{name:"ドライフラワー",artist:"優里",lo:47,hi:76},
+{name:"小さな恋のうた",artist:"MONGOL800",lo:50,hi:78},
+{name:"残酷な天使のテーゼ",artist:"高橋洋子",lo:48,hi:80},
+{name:"Pretender",artist:"Official髭男dism",lo:47,hi:79},
+{name:"奏（かなで）",artist:"スキマスイッチ",lo:48,hi:75}
+];
+function noteName(n){const names=["ド","ド♯","レ","レ♯","ミ","ファ","ファ♯","ソ","ソ♯","ラ","ラ♯","シ"];return names[(n%12+12)%12]+" "+(Math.floor(n/12)-1)}
+function detect(buf,sr){
+ let rms=0;for(const x of buf)rms+=x*x;rms=Math.sqrt(rms/buf.length);if(rms<.012)return null;
+ let best=-1,bc=0;const minLag=Math.floor(sr/1000),maxLag=Math.min(Math.floor(sr/65),Math.floor(buf.length/2));
+ for(let lag=minLag;lag<=maxLag;lag++){let c=0,e=0;for(let i=0;i<buf.length-lag;i++){c+=buf[i]*buf[i+lag];e+=buf[i]*buf[i]}c/=Math.max(e,1e-8);if(c>bc){bc=c;best=lag}}
+ if(best<0||bc<.58)return null;
+ const hz=sr/best;if(hz<65||hz>1000)return null;
+ return Math.round(69+12*Math.log2(hz/440));
+}
+function stop(){
+ if(timer)clearInterval(timer);timer=null;active=false;
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ if(ctx){ctx.close().catch(()=>{});ctx=null}
+ $("start").disabled=false;$("stop").disabled=true;
+}
+function finish(){
+ if(!active)return;stop();$("progress").style.width="100%";
+ const sorted=notes.slice().sort((a,b)=>a-b);
+ if(sorted.length<8){$("status").textContent="音程を十分に検出できませんでした。静かな場所で、もう一度はっきり歌ってください。";$("progress").style.width="0";return}
+ const lo=sorted[Math.floor(sorted.length*.05)],hi=sorted[Math.floor(sorted.length*.95)];
+ const mean=notes.reduce((a,b)=>a+b,0)/notes.length;
+ const variance=notes.reduce((a,b)=>a+(b-mean)**2,0)/notes.length;
+ const stability=Math.max(0,Math.min(100,Math.round(100-variance*5)));
+ $("low").textContent=noteName(lo);$("high").textContent=noteName(hi);
+ $("lowHz").textContent=Math.round(440*Math.pow(2,(lo-69)/12))+" Hz";
+ $("highHz").textContent=Math.round(440*Math.pow(2,(hi-69)/12))+" Hz";
+ $("range").textContent=(hi-lo)+" 半音";
+ $("stable").textContent=stability+"点";
+ $("stableText").textContent=stability>=80?"比較的安定":stability>=55?"ばらつきあり":"変動が大きめ";
+ $("rangeLow").textContent=noteName(lo);$("rangeHigh").textContent=noteName(hi);
+ $("rangefill").style.left="0";$("rangefill").style.width="100%";
+ $("voiceType").textContent=(hi-lo<12?"今回の測定では比較的狭い":hi-lo<24?"今回の測定では中程度の":"今回の測定では広めの")+"音域が検出されました。";
+ const ranked=songs.map(s=>{const overlap=Math.max(0,Math.min(hi,s.hi)-Math.max(lo,s.lo));const coverage=overlap/Math.max(1,s.hi-s.lo);const match=Math.round(coverage*100);const shift=lo<s.lo?Math.round(s.lo-lo):hi>s.hi?-Math.round(hi-s.hi):0;return {...s,match,shift}}).sort((a,b)=>b.match-a.match).slice(0,5);
+ $("songs").innerHTML=ranked.map(s=>`<div class="song"><div><b>${s.name}</b><small>${s.artist}　<span class="pill">${s.shift===0?"原曲キー候補":s.shift>0?"キーを下げる目安":"キーを上げる目安"}</span></small></div><div class="score">${s.match}%</div></div>`).join("");
+ $("results").classList.remove("hidden");$("status").textContent="測定が完了しました。結果を確認してください。";
+ $("results").scrollIntoView({behavior:"smooth",block:"start"});
+}
+async function start(){
+ if(active)return;
+ $("start").disabled=true;$("status").textContent="マイクに接続しています…";
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("このブラウザではマイク機能を利用できません。HTTPSのSafariで開いてください。");
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
+  analyser=ctx.createAnalyser();analyser.fftSize=4096;ctx.createMediaStreamSource(stream).connect(analyser);
+  const buf=new Float32Array(analyser.fftSize);notes=[];active=true;started=Date.now();
+  $("stop").disabled=false;$("status").textContent="歌ってください！ 10秒間測定します。";
+  timer=setInterval(()=>{if(!active)return;analyser.getFloatTimeDomainData(buf);const p=detect(buf,ctx.sampleRate);if(p!==null)notes.push(p);const elapsed=(Date.now()-started)/1000;$("progress").style.width=Math.min(100,elapsed/duration*100)+"%";$("status").textContent="測定中… 残り "+Math.max(0,Math.ceil(duration-elapsed))+" 秒";if(elapsed>=duration)finish()},75);
+ }catch(e){stop();$("start").disabled=false;$("status").textContent=e.message||"マイクを使用できません。ブラウザのマイク許可を確認してください。"}
+}
+$("start").addEventListener("click",start);$("stop").addEventListener("click",finish);
+$("again").addEventListener("click",()=>{$("results").classList.add("hidden");$("progress").style.width="0";$("status").textContent="準備ができたら測定をスタートしてください。";window.scrollTo({top:0,behavior:"smooth"})});
+})();
+</script>
+</body>
+</html>
