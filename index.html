@@ -46,4 +46,158 @@ function finish(){if(!active)return;stopTracks();$("start").disabled=false;$("st
 async function start(){ $("start").disabled=true;$("status").textContent="マイクに接続しています…";try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});ctx=new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();analyser=ctx.createAnalyser();analyser.fftSize=4096;ctx.createMediaStreamSource(stream).connect(analyser);notes=[];active=true;started=Date.now();$("micIcon").textContent="🔴";$("status").textContent="歌ってください！";$("stop").disabled=false;let buf=new Float32Array(analyser.fftSize);timer=setInterval(()=>{if(!active)return;analyser.getFloatTimeDomainData(buf);let p=detect(buf,ctx.sampleRate);if(p!==null)notes.push(p);let elapsed=(Date.now()-started)/1000;$("countdown").textContent=Math.max(0,Math.ceil(10-elapsed))+"秒";$("progress").style.width=Math.min(100,elapsed*10)+"%";if(elapsed>=10)finish()},75);}catch(e){stopTracks();$("start").disabled=false;$("status").textContent=e.name==="NotAllowedError"?"マイクが許可されませんでした。Safariの設定をご確認ください。":"マイクを利用できません。HTTPSのWebサイトをSafariで開いてください。";$("countdown").textContent="10秒";}}
 $("start").addEventListener("click",start);$("stop").addEventListener("click",finish);$("again").addEventListener("click",()=>{$("results").classList.add("hidden");$("progress").style.width="0";$("countdown").textContent="10秒";$("status").textContent="10秒間、好きなメロディーを歌ってください";$("start").disabled=false;window.scrollTo({top:0,behavior:"smooth"})});if(!navigator.mediaDevices?.getUserMedia){$("start").disabled=true;$("status").textContent="このブラウザではマイク機能を利用できません。";}
 })();
-</script></body></html>
+</script>
+
+
+<section style="margin:24px 0;padding:24px;background:#21152f;border:1px solid #8050c8;border-radius:20px;color:white;text-align:center;">
+
+  <h2>🌟 きらきら星</h2>
+
+  <p id="star-lyric" style="font-size:22px;font-weight:bold;min-height:60px;">
+
+    伴奏に合わせて歌いましょう
+
+  </p>
+
+  <button id="star-play" style="padding:16px 28px;border:0;border-radius:14px;background:#8952e8;color:white;font-size:18px;font-weight:bold;">
+
+    ▶ 伴奏スタート
+
+  </button>
+
+  <button id="star-stop" style="padding:16px 28px;border:0;border-radius:14px;background:#493653;color:white;font-size:18px;margin-left:6px;">
+
+    ■ 停止
+
+  </button>
+
+  <p style="font-size:12px;color:#c9b9df;">録音スタートを押してから伴奏を再生してください。</p>
+
+</section>
+
+<script>
+
+(function(){
+
+  const play = document.getElementById("star-play");
+
+  const stop = document.getElementById("star-stop");
+
+  const lyric = document.getElementById("star-lyric");
+
+  const notes = [
+
+    261.63,261.63,392.00,392.00,440.00,440.00,392.00,
+
+    349.23,349.23,329.63,329.63,293.66,293.66,261.63
+
+  ];
+
+  const lyrics = [
+
+    "よぞらにひかる　ほしのひかり",
+
+    "ゆめをのせて　うたおうよ"
+
+  ];
+
+  let ctx = null;
+
+  let timer = null;
+
+  let index = 0;
+
+  let playing = false;
+
+  function stopMusic(){
+
+    playing = false;
+
+    clearTimeout(timer);
+
+    lyric.textContent = "伴奏を停止しました";
+
+    play.disabled = false;
+
+  }
+
+  function playNote(){
+
+    if(!playing) return;
+
+    if(index >= notes.length){
+
+      stopMusic();
+
+      lyric.textContent = "よく歌えました！🌟";
+
+      return;
+
+    }
+
+    if(index === 0) lyric.textContent = lyrics[0];
+
+    if(index === 7) lyric.textContent = lyrics[1];
+
+    const osc = ctx.createOscillator();
+
+    const gain = ctx.createGain();
+
+    osc.type = "sine";
+
+    osc.frequency.value = notes[index];
+
+    gain.gain.setValueAtTime(0.0001,ctx.currentTime);
+
+    gain.gain.exponentialRampToValueAtTime(0.18,ctx.currentTime+0.04);
+
+    gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+0.42);
+
+    osc.connect(gain);
+
+    gain.connect(ctx.destination);
+
+    osc.start();
+
+    osc.stop(ctx.currentTime+0.43);
+
+    index++;
+
+    timer = setTimeout(playNote,500);
+
+  }
+
+  play.addEventListener("click",async function(){
+
+    if(playing) return;
+
+    const Audio = window.AudioContext || window.webkitAudioContext;
+
+    if(!Audio){
+
+      lyric.textContent = "このブラウザでは伴奏を再生できません";
+
+      return;
+
+    }
+
+    if(!ctx) ctx = new Audio();
+
+    await ctx.resume();
+
+    index = 0;
+
+    playing = true;
+
+    play.disabled = true;
+
+    playNote();
+
+  });
+
+  stop.addEventListener("click",stopMusic);
+
+})();
+
+</script>
+</body></html>
