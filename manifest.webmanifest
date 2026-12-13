@@ -1,0 +1,9 @@
+{
+  "name": "Sing Match",
+  "short_name": "Sing Match",
+  "lang": "ja",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#100b1d",
+  "theme_color": "#100b1d"
+}
